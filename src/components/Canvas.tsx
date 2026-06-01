@@ -1,4 +1,4 @@
-import React, { useRef, useEffect, useState } from 'react'
+import React, { useRef, useEffect, useState, useCallback } from 'react'
 import { DrawingState, Shape } from '../types'
 import { useCanvasDrawing } from '../hooks/useCanvasDrawing'
 
@@ -76,36 +76,53 @@ const Canvas: React.FC<CanvasProps> = ({
   }, [])
 
   // Handle mouse down for panning
-  const handleCanvasMouseDown = (e: React.MouseEvent<HTMLCanvasElement>) => {
-    if (isSpacePressed) {
-      panStartRef.current = { x: e.clientX, y: e.clientY }
-    } else {
-      setCursorPos({ x: e.clientX, y: e.clientY })
-      handleMouseDown(e)
-    }
-  }
+  const handleCanvasMouseDown = useCallback(
+    (e: React.MouseEvent<HTMLCanvasElement>) => {
+      if (isSpacePressed) {
+        panStartRef.current = { x: e.clientX, y: e.clientY }
+      } else {
+        setCursorPos({ x: e.clientX, y: e.clientY })
+        handleMouseDown(e)
+      }
+    },
+    [isSpacePressed, setCursorPos, handleMouseDown]
+  )
 
   // Handle mouse move for panning and drawing
-  const handleCanvasMouseMove = (e: React.MouseEvent<HTMLCanvasElement>) => {
-    if (isSpacePressed) {
-      const dx = e.clientX - panStartRef.current.x
-      const dy = e.clientY - panStartRef.current.y
-      setPanX(drawingState.panX + dx)
-      setPanY(drawingState.panY + dy)
-      panStartRef.current = { x: e.clientX, y: e.clientY }
-    } else {
-      setCursorPos({ x: e.clientX, y: e.clientY })
-      handleMouseMove(e)
-    }
-  }
+  const handleCanvasMouseMove = useCallback(
+    (e: React.MouseEvent<HTMLCanvasElement>) => {
+      if (isSpacePressed) {
+        const dx = e.clientX - panStartRef.current.x
+        const dy = e.clientY - panStartRef.current.y
+        setPanX(drawingState.panX + dx)
+        setPanY(drawingState.panY + dy)
+        panStartRef.current = { x: e.clientX, y: e.clientY }
+      } else {
+        setCursorPos({ x: e.clientX, y: e.clientY })
+        handleMouseMove(e)
+      }
+    },
+    [isSpacePressed, drawingState.panX, drawingState.panY, setPanX, setPanY, setCursorPos, handleMouseMove]
+  )
+
+  // Handle mouse up
+  const handleCanvasMouseUp = useCallback(
+    (e: React.MouseEvent<HTMLCanvasElement>) => {
+      handleMouseUp(e)
+    },
+    [handleMouseUp]
+  )
 
   // Handle wheel for zoom
-  const handleCanvasWheel = (e: React.WheelEvent<HTMLCanvasElement>) => {
-    e.preventDefault()
-    const zoomFactor = e.deltaY > 0 ? 0.9 : 1.1
-    const newZoom = Math.max(0.1, Math.min(5, drawingState.zoom * zoomFactor))
-    setZoom(newZoom)
-  }
+  const handleCanvasWheel = useCallback(
+    (e: React.WheelEvent<HTMLCanvasElement>) => {
+      e.preventDefault()
+      const zoomFactor = e.deltaY > 0 ? 0.9 : 1.1
+      const newZoom = Math.max(0.1, Math.min(5, drawingState.zoom * zoomFactor))
+      setZoom(newZoom)
+    },
+    [drawingState.zoom, setZoom]
+  )
 
   return (
     <div
